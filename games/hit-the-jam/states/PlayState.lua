@@ -1,8 +1,11 @@
 require "states.BaseState"
 require "classes.Arrow"
+require "classes.Button"
 require "classes.MarginBox"
 require "classes.Note"
 local JSON = require "utilities.decode-json"
+
+local PAUSE_BUTTON_PADDING = 10
 
 local PERFECT_WINDOW = 0.05
 local JUDGMENT_DURATION = 0.8
@@ -47,6 +50,21 @@ function PlayState:enter()
     self.hitMessages = {}
     self.judgmentFont = love.graphics.newFont("assets/fonts/font.ttf", JUDGMENT_FONT_SIZE)
 
+    local pauseQuads = GetHUDQuads("pause")
+    local _, _, pauseButtonWidth, pauseButtonHeight = pauseQuads.default:getViewport()
+    self.pauseButton = Button({
+        x = PAUSE_BUTTON_PADDING,
+        y = PAUSE_BUTTON_PADDING,
+        width = pauseButtonWidth,
+        height = pauseButtonHeight,
+        image = GSprites["HUD"],
+        quad = pauseQuads.default,
+        pressedQuad = pauseQuads.pressed,
+        onClick = function()
+            self:togglePause()
+        end
+    })
+
     local highlightPixelData = love.image.newImageData(1, 1)
     highlightPixelData:setPixel(0, 0, 1, 1, 1, 1)
     self.highlightPixel = love.graphics.newImage(highlightPixelData)
@@ -87,14 +105,14 @@ end
 
 -- Use tween.lua to update y coordinates according to its time
 function PlayState:update(dt)
-    if love.keyboard.wasPressed("p") then
-        if self.isPaused then
-            self.levelSong:play()
-            self.isPaused = false
-        else
-            self.levelSong:pause()
-            self.isPaused = true
-        end
+    local pauseButtonClicked = self.pauseButton:update()
+    local pauseKeyPressed = love.keyboard.wasPressed("p")
+
+    if pauseKeyPressed and not pauseButtonClicked then
+        self.pauseButton:click()
+    end
+
+    if pauseButtonClicked or pauseKeyPressed then
         return
     end
 
@@ -211,6 +229,16 @@ function PlayState:update(dt)
         end
 
         self.active_indices[lane_idx] = active_i
+    end
+end
+
+function PlayState:togglePause()
+    if self.isPaused then
+        self.levelSong:play()
+        self.isPaused = false
+    else
+        self.levelSong:pause()
+        self.isPaused = true
     end
 end
 
@@ -339,5 +367,6 @@ function PlayState:render()
     end
     love.graphics.setFont(currentFont)
 
+    self.pauseButton:render()
     love.graphics.setColor(0, 1, 0, 1)
 end
