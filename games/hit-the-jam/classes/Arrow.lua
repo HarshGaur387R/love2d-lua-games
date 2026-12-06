@@ -27,7 +27,9 @@ function Arrow:update(dt)
     self.pressed = love.keyboard.wasPressed(self.arrowType)
 
     for _, touch in ipairs(love.touch.pressedTouches) do
-        if type(touch.x) == "number" and type(touch.y) == "number" then
+        if not touch.consumed
+            and type(touch.x) == "number"
+            and type(touch.y) == "number" then
             local x, y = push.toGame(touch.x, touch.y)
 
             if type(x) == "number" and type(y) == "number"
