@@ -18,7 +18,8 @@ function love.load()
 
     GSprites = {
         ["Arrows"] = love.graphics.newImage("assets/images/arrow-buttons.png"),
-        ["Drag"] = love.graphics.newImage("assets/images/arrow-drag.png")
+        ["Drag"] = love.graphics.newImage("assets/images/arrow-drag.png"),
+        ["HUD"] = love.graphics.newImage("assets/images/HitTheJamHUD.png")
     }
     GStateMachine = StateMachine {
         ["play"] = function() return PlayState() end,
@@ -93,6 +94,6 @@ function love.draw()
 
     GStateMachine:render()
     love.graphics.setColor(0, 1, 0, 1)
-    love.graphics.print('FPS: ' .. tostring(love.timer.getFPS()), 6, 50)
+    -- love.graphics.print('FPS: ' .. tostring(love.timer.getFPS()), 6, 50)
     push.finish()
 end
