@@ -3,6 +3,7 @@ require "classes.Arrow"
 require "classes.Button"
 require "classes.MarginBox"
 require "classes.Note"
+local PauseMenu = require "components.PauseMenu"
 local JSON = require "utilities.decode-json"
 
 local PAUSE_BUTTON_PADDING = 10
@@ -64,6 +65,9 @@ function PlayState:enter()
             self:togglePause()
         end
     })
+    self.pauseMenu = PauseMenu(function()
+        self:togglePause()
+    end)
 
     local highlightPixelData = love.image.newImageData(1, 1)
     highlightPixelData:setPixel(0, 0, 1, 1, 1, 1)
@@ -105,6 +109,15 @@ end
 
 -- Use tween.lua to update y coordinates according to its time
 function PlayState:update(dt)
+    if self.isPaused then
+        if love.keyboard.wasPressed("p") then
+            self.pauseButton:click()
+        else
+            self.pauseMenu:update()
+        end
+        return
+    end
+
     local pauseButtonClicked = self.pauseButton:update()
     local pauseKeyPressed = love.keyboard.wasPressed("p")
 
@@ -141,10 +154,6 @@ function PlayState:update(dt)
 
             self.active_indices[lane_idx] = active_i
         end
-    end
-
-    if self.isPaused then
-        return
     end
 
     ArrowsButtonBox:update(dt)
@@ -368,5 +377,8 @@ function PlayState:render()
     love.graphics.setFont(currentFont)
 
     self.pauseButton:render()
+    if self.isPaused then
+        self.pauseMenu:render()
+    end
     love.graphics.setColor(0, 1, 0, 1)
 end
