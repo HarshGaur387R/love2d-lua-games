@@ -1,5 +1,16 @@
 VIRTUAL_WIDTH = 360
 VIRTUAL_HEIGHT = 640
+
+THEME_COLORS = {
+    black = { 0, 0, 0 }, -- #000000
+    lightPink = { 254 / 255, 201 / 255, 237 / 255 }, -- #fec9ed
+    magenta = { 232 / 255, 21 / 255, 148 / 255 }, -- #e81594
+    darkPink = { 230 / 255, 0, 122 / 255 }, -- #e6007a
+    brightPink = { 253 / 255, 107 / 255, 214 / 255 }, -- #fd6bd6
+    white = { 1, 1, 1 }, -- #ffffff
+    gray = { 209 / 255, 209 / 255, 209 / 255 } -- #d1d1d1
+}
+
 ARROW_HEIGHT = 123
 ARROW_WIDTH = 123
 
