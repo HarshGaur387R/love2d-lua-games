@@ -5,10 +5,14 @@ PauseMenu = Object:extend()
 local BUTTON_WIDTH = 210
 local BUTTON_HEIGHT = 58
 local BUTTON_GAP = 18
-local BUTTON_BACKGROUND = { 0.12, 0.1, 0.18, 1 }
-local BUTTON_BORDER = { 0.75, 0.65, 0.85, 1 }
-local SELECTED_BACKGROUND = { 0.42, 0.12, 0.48, 1 }
-local SELECTED_BORDER = { 1, 0.75, 1, 1 }
+local PALETTE = {
+    black = { 0, 0, 0, 1 },
+    lightPink = { 254 / 255, 201 / 255, 237 / 255, 1 },
+    darkPink = { 230 / 255, 0, 122 / 255, 1 },
+    brightPink = { 253 / 255, 107 / 255, 214 / 255, 1 },
+    white = { 1, 1, 1, 1 },
+    gray = { 209 / 255, 209 / 255, 209 / 255, 1 }
+}
 
 function PauseMenu:new(onResume)
     assert(type(onResume) == "function", "PauseMenu requires an onResume callback")
@@ -29,8 +33,9 @@ function PauseMenu:new(onResume)
             height = BUTTON_HEIGHT,
             text = "Resume",
             font = self.font,
-            bgColor = BUTTON_BACKGROUND,
-            borderColor = BUTTON_BORDER,
+            bgColor = PALETTE.darkPink,
+            borderColor = PALETTE.gray,
+            textColor = PALETTE.white,
             borderWidth = 2,
             onClick = function()
                 self.onResume()
@@ -43,8 +48,9 @@ function PauseMenu:new(onResume)
             height = BUTTON_HEIGHT,
             text = "Quit",
             font = self.font,
-            bgColor = BUTTON_BACKGROUND,
-            borderColor = BUTTON_BORDER,
+            bgColor = PALETTE.darkPink,
+            borderColor = PALETTE.gray,
+            textColor = PALETTE.white,
             borderWidth = 2,
             onClick = function()
                 love.event.quit()
@@ -59,11 +65,13 @@ function PauseMenu:updateSelection()
     for index, button in ipairs(self.buttons) do
         button.active = index == self.selectedIndex
         if button.active then
-            button.bgColor = SELECTED_BACKGROUND
-            button.borderColor = SELECTED_BORDER
+            button.bgColor = PALETTE.lightPink
+            button.borderColor = PALETTE.brightPink
+            button.textColor = PALETTE.black
         else
-            button.bgColor = BUTTON_BACKGROUND
-            button.borderColor = BUTTON_BORDER
+            button.bgColor = PALETTE.darkPink
+            button.borderColor = PALETTE.gray
+            button.textColor = PALETTE.white
         end
     end
 end
@@ -92,10 +100,15 @@ function PauseMenu:render()
     local oldRed, oldGreen, oldBlue, oldAlpha = love.graphics.getColor()
     local oldFont = love.graphics.getFont()
 
-    love.graphics.setColor(0, 0, 0, 0.82)
+    love.graphics.setColor(PALETTE.black[1], PALETTE.black[2], PALETTE.black[3], 0.82)
     love.graphics.rectangle("fill", 0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
 
-    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setColor(
+        PALETTE.lightPink[1],
+        PALETTE.lightPink[2],
+        PALETTE.lightPink[3],
+        PALETTE.lightPink[4]
+    )
     love.graphics.setFont(self.titleFont)
     love.graphics.printf("Paused", 0, VIRTUAL_HEIGHT / 2 - 112, VIRTUAL_WIDTH, "center")
 
