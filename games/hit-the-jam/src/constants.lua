@@ -68,7 +68,7 @@ ARROW_COLOR_VALUES = {
 CHAPTERS = {
     {
         ["available"] = true,
-        ["name"] = "City Jam",
+        ["name"] = "Arcade City",
         ["thumbnail"] = '',
         ["background"] = '',
         ["levels"] = {
