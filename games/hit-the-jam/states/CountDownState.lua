@@ -11,10 +11,12 @@ function CountDownState:enter()
 
     local Y_Constant = 30
 
-    UpArrow = Arrow(10, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("up"), false, "up", function() end)
-    LeftArrow = Arrow(90, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("left"), false, "left",
+    -- Assigning Arrow Buttons
+    LeftArrow = Arrow(10, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("left"), false, "left",
         function() end)
-    DownArrow = Arrow(180, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("down"), false, "down",
+    DownArrow = Arrow(90, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("down"), false, "down",
+        function() end)
+    UpArrow = Arrow(180, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("up"), false, "up",
         function() end)
     RightArrow = Arrow(270, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("right"), false, "right",
         function() end)
@@ -22,7 +24,7 @@ function CountDownState:enter()
     ArrowsButtonBox = MarginBox("bottom-horizontal",
         { leftPad = 10, rightPad = 10, bottomPad = 0, topPad = 0 },
         20,
-        { UpArrow, LeftArrow, DownArrow, RightArrow }
+        { LeftArrow, DownArrow, UpArrow, RightArrow }
     )
 end
 
