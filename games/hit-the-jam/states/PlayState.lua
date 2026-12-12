@@ -7,6 +7,7 @@ local PauseMenu = require "components.PauseMenu"
 local JSON = require "utilities.decode-json"
 
 local PAUSE_BUTTON_PADDING = 10
+local ARROW_BUTTON_Y_OFFSET = 30
 
 local PERFECT_WINDOW = 0.05
 local JUDGMENT_DURATION = 0.8
@@ -29,7 +30,13 @@ local JUDGMENT_COLORS = {
 PlayState = BaseState:extend()
 
 function PlayState:enter()
-    local Y_Constant = 30
+    local backgroundPath = CurrentChapter["background"]
+    if backgroundPath and backgroundPath ~= "" then
+        self.background = love.graphics.newImage(backgroundPath)
+    else
+        self.background = nil
+    end
+
     local json_path = CurrentChapter["levels"][CurrentLevel]["json_data"]
     local text, read_error = love.filesystem.read(json_path)
     assert(text, string.format("Unable to open level data '%s': %s", json_path, read_error))
@@ -45,7 +52,7 @@ function PlayState:enter()
     -- note_lanes contains four lane and each lane has multiple notes
     self.note_lanes = self.levelData.strumLines[1]
     self.scroll_speed = 800
-    self.hitZone_y = 547
+    self.hitZone_y = VIRTUAL_HEIGHT - ARROW_HEIGHT + ARROW_BUTTON_Y_OFFSET
     self.active_indices = { 1, 1, 1, 1 }
     self.isPaused = false
     self.hitMessages = {}
@@ -77,13 +84,13 @@ function PlayState:enter()
     self.levelSong:play()
 
     -- Assigning Arrow Buttons
-    LeftArrow = Arrow(10, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("left"), false, "left",
+    LeftArrow = Arrow(10, self.hitZone_y, GetArrowQuads("left"), false, "left",
         function() end)
-    DownArrow = Arrow(90, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("down"), false, "down",
+    DownArrow = Arrow(90, self.hitZone_y, GetArrowQuads("down"), false, "down",
         function() end)
-    UpArrow = Arrow(180, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("up"), false, "up",
+    UpArrow = Arrow(180, self.hitZone_y, GetArrowQuads("up"), false, "up",
         function() end)
-    RightArrow = Arrow(270, VIRTUAL_HEIGHT - ARROW_HEIGHT + Y_Constant, GetArrowQuads("right"), false, "right",
+    RightArrow = Arrow(270, self.hitZone_y, GetArrowQuads("right"), false, "right",
         function() end)
 
 
@@ -105,6 +112,14 @@ function PlayState:enter()
             )
         end
     end
+end
+
+function PlayState:resize()
+    self.hitZone_y = VIRTUAL_HEIGHT - ARROW_HEIGHT + ARROW_BUTTON_Y_OFFSET
+    for _, button in ipairs(self.arrowButtons) do
+        button.y = self.hitZone_y
+    end
+    self.pauseMenu:resize()
 end
 
 -- Use tween.lua to update y coordinates according to its time
@@ -280,6 +295,26 @@ end
 
 function PlayState:render()
     local currentTime = self.levelSong:tell("seconds")
+
+    if self.background then
+        local backgroundWidth, backgroundHeight = self.background:getDimensions()
+        local backgroundScale = math.max(
+            VIRTUAL_WIDTH / backgroundWidth,
+            VIRTUAL_HEIGHT / backgroundHeight
+        )
+        local backgroundX = (VIRTUAL_WIDTH - backgroundWidth * backgroundScale) / 2
+        local backgroundY = (VIRTUAL_HEIGHT - backgroundHeight * backgroundScale) / 2
+
+        love.graphics.setColor(1, 1, 1, 1)
+        love.graphics.draw(
+            self.background,
+            backgroundX,
+            backgroundY,
+            0,
+            backgroundScale,
+            backgroundScale
+        )
+    end
 
     local anyActive = false
     for _, button in ipairs(self.arrowButtons) do
