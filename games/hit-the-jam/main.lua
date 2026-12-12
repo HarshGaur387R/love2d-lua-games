@@ -28,7 +28,7 @@ function love.load()
 
     SCORE = 0
 
-    GStateMachine:change("play")
+    GStateMachine:change("countDown")
 
     love.keyboard.keysPressed = {}
     love.keyboard.keysReleased = {}
@@ -93,7 +93,7 @@ function love.draw()
     love.graphics.setFont(pixelFont)
 
     GStateMachine:render()
-    love.graphics.setColor(0, 1, 0, 1)
+    -- love.graphics.setColor(0, 1, 0, 1)
     -- love.graphics.print('FPS: ' .. tostring(love.timer.getFPS()), 6, 50)
     push.finish()
 end

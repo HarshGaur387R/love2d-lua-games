@@ -2,13 +2,13 @@ VIRTUAL_WIDTH = 360
 VIRTUAL_HEIGHT = 640
 
 THEME_COLORS = {
-    black = { 0, 0, 0 }, -- #000000
-    lightPink = { 254 / 255, 201 / 255, 237 / 255 }, -- #fec9ed
-    magenta = { 232 / 255, 21 / 255, 148 / 255 }, -- #e81594
-    darkPink = { 230 / 255, 0, 122 / 255 }, -- #e6007a
+    black = { 0, 0, 0 },                              -- #000000
+    lightPink = { 254 / 255, 201 / 255, 237 / 255 },  -- #fec9ed
+    magenta = { 232 / 255, 21 / 255, 148 / 255 },     -- #e81594
+    darkPink = { 230 / 255, 0, 122 / 255 },           -- #e6007a
     brightPink = { 253 / 255, 107 / 255, 214 / 255 }, -- #fd6bd6
-    white = { 1, 1, 1 }, -- #ffffff
-    gray = { 209 / 255, 209 / 255, 209 / 255 } -- #d1d1d1
+    white = { 1, 1, 1 },                              -- #ffffff
+    gray = { 209 / 255, 209 / 255, 209 / 255 }        -- #d1d1d1
 }
 
 ARROW_HEIGHT = 123
@@ -73,18 +73,18 @@ CHAPTERS = {
         ["background"] = '',
         ["levels"] = {
             {
-                ["song"] = 'assets/songs/chapter 1/Arcade 1/music.ogg',
-                ["json_data"] = 'assets/songs/chapter 1/Arcade 1/data.json',
+                ["song"] = 'assets/songs/chapter 1/level 1/music.ogg',
+                ["json_data"] = 'assets/songs/chapter 1/level 1/data.json',
                 ["format"] = "ogg",
             },
             {
-                ["song"] = 'assets/songs/chapter 1/Arcade 2/music.ogg',
-                ["json_data"] = 'assets/songs/chapter 1/Arcade 2/data.json',
+                ["song"] = 'assets/songs/chapter 1/level 2/music.ogg',
+                ["json_data"] = 'assets/songs/chapter 1/level 2/data.json',
                 ["format"] = "ogg"
             },
             {
-                ["song"] = 'assets/songs/chapter 1/Arcade 3/music.ogg',
-                ["json_data"] = 'assets/songs/chapter 1/Arcade 3/data.json',
+                ["song"] = 'assets/songs/chapter 1/level 3/music.ogg',
+                ["json_data"] = 'assets/songs/chapter 1/level 3/data.json',
                 ["format"] = "ogg"
             },
         }
@@ -97,18 +97,18 @@ CHAPTERS = {
         ["background"] = '',
         ["levels"] = {
             {
-                ["song"] = 'assets/songs/chapter 2/Savanna 1/music.ogg',
-                ["json_data"] = 'assets/songs/chapter 2/Savanna 1/data.json',
+                ["song"] = 'assets/songs/chapter 2/level 1/music.ogg',
+                ["json_data"] = 'assets/songs/chapter 2/level 1/data.json',
                 ["format"] = "ogg",
             },
             {
-                ["song"] = 'assets/songs/chapter 2/Savanna 2/music.ogg',
-                ["json_data"] = 'assets/songs/chapter 2/Savanna 2/data.json',
+                ["song"] = 'assets/songs/chapter 2/level 2/music.ogg',
+                ["json_data"] = 'assets/songs/chapter 2/level 2/data.json',
                 ["format"] = 'ogg'
             },
             {
-                ["song"] = 'assets/songs/chapter 2/Savanna 3/music.ogg',
-                ["json_data"] = 'assets/songs/chapter 2/Savanna 3/data.json',
+                ["song"] = 'assets/songs/chapter 2/level 3/music.ogg',
+                ["json_data"] = 'assets/songs/chapter 2/level 3/data.json',
                 ["format"] = "ogg"
             },
         }
