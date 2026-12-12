@@ -1,6 +1,7 @@
 require "states.BaseState"
 require "classes.Arrow"
 require "classes.MarginBox"
+local DrawCoverImage = require "utilities.draw-cover-image"
 
 CountDownState = BaseState:extend()
 
@@ -8,6 +9,10 @@ function CountDownState:enter()
     self.IsCounting = true
     self.counts = 3
     self.countdownElapsed = 0
+    local backgroundPath = CurrentChapter["background"]
+    if backgroundPath and backgroundPath ~= "" then
+        self.background = love.graphics.newImage(backgroundPath)
+    end
 
     local arrowButtonY = VIRTUAL_HEIGHT - ARROW_HEIGHT + 30
 
@@ -55,6 +60,8 @@ function CountDownState:update(dt)
 end
 
 function CountDownState:render()
+    DrawCoverImage(self.background)
+    love.graphics.setColor(1, 1, 1, 1)
     love.graphics.printf(tostring(self.counts), 0, VIRTUAL_HEIGHT / 2 - 16, VIRTUAL_WIDTH, "center")
     ArrowsButtonBox:render()
 end

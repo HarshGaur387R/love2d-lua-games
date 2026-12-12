@@ -5,6 +5,7 @@ require "classes.MarginBox"
 require "classes.Note"
 local PauseMenu = require "components.PauseMenu"
 local JSON = require "utilities.decode-json"
+local DrawCoverImage = require "utilities.draw-cover-image"
 
 local PAUSE_BUTTON_PADDING = 10
 local ARROW_BUTTON_Y_OFFSET = 30
@@ -295,26 +296,7 @@ end
 
 function PlayState:render()
     local currentTime = self.levelSong:tell("seconds")
-
-    if self.background then
-        local backgroundWidth, backgroundHeight = self.background:getDimensions()
-        local backgroundScale = math.max(
-            VIRTUAL_WIDTH / backgroundWidth,
-            VIRTUAL_HEIGHT / backgroundHeight
-        )
-        local backgroundX = (VIRTUAL_WIDTH - backgroundWidth * backgroundScale) / 2
-        local backgroundY = (VIRTUAL_HEIGHT - backgroundHeight * backgroundScale) / 2
-
-        love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(
-            self.background,
-            backgroundX,
-            backgroundY,
-            0,
-            backgroundScale,
-            backgroundScale
-        )
-    end
+    DrawCoverImage(self.background)
 
     local anyActive = false
     for _, button in ipairs(self.arrowButtons) do
@@ -332,11 +314,19 @@ function PlayState:render()
         if button.active then
             local color = ARROW_COLOR_VALUES[DIRECTIONS[i]]
             local shade = 0.25
+            local alpha = 0.3
+            -- love.graphics.setColor(
+            --     color[1] * shade,
+            --     color[2] * shade,
+            --     color[3] * shade,
+            --     alpha
+            -- )
+
             love.graphics.setColor(
-                color[1] * shade,
-                color[2] * shade,
-                color[3] * shade,
-                1
+                color[1],
+                color[2],
+                color[3],
+                alpha
             )
             love.graphics.draw(
                 self.highlightPixel,
@@ -382,7 +372,7 @@ function PlayState:render()
     local minutes = math.floor(totalMilliseconds / 60000)
     local seconds = math.floor(totalMilliseconds / 1000) % 60
     local milliseconds = totalMilliseconds % 1000
-   --[[  love.graphics.print(
+    --[[  love.graphics.print(
         string.format("Music: %02d-%02d-%03d", minutes, seconds, milliseconds),
         10,
         10
