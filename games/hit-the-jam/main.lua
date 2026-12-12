@@ -2,16 +2,51 @@ local push = require("libs.push")
 require "src.dependencies"
 
 local pixelFont
+local BASE_VIRTUAL_HEIGHT = VIRTUAL_HEIGHT
+local PUSH_SETTINGS = {
+    upscale = "normal",
+    canvas = false
+}
+
+local function getVirtualHeight(width, height)
+    if love.system.getOS() == "Android" and width > 0 and height > 0 then
+        return math.max(1, math.floor(VIRTUAL_WIDTH * height / width + 0.5))
+    end
+
+    return BASE_VIRTUAL_HEIGHT
+end
+
+local function setupVirtualScreen(width, height)
+    if width <= 0 or height <= 0 then
+        return
+    end
+
+    local virtualHeight = getVirtualHeight(width, height)
+    local viewportChanged = virtualHeight ~= VIRTUAL_HEIGHT
+
+    VIRTUAL_HEIGHT = virtualHeight
+
+    if viewportChanged then
+        push.setupScreen(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, PUSH_SETTINGS)
+    else
+        push.resize(width, height)
+    end
+
+    if viewportChanged and GStateMachine
+        and GStateMachine.current
+        and GStateMachine.current.resize then
+        GStateMachine.current:resize()
+    end
+end
 
 function love.load()
     print("[gfx]", love.graphics.getRendererInfo())
     love.graphics.setDefaultFilter("nearest", "nearest")
     pixelFont = love.graphics.newFont("assets/fonts/font.ttf", 32)
 
-    push.setupScreen(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, {
-        upscale = "normal",
-        canvas = false
-    })
+    local screenWidth, screenHeight = love.graphics.getDimensions()
+    VIRTUAL_HEIGHT = getVirtualHeight(screenWidth, screenHeight)
+    push.setupScreen(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, PUSH_SETTINGS)
 
     CurrentChapter = CHAPTERS[1] -- This is temp. Change it from level selection state.
     CurrentLevel = 1
@@ -37,7 +72,7 @@ function love.load()
 end
 
 function love.resize(width, height)
-    push.resize(width, height)
+    setupVirtualScreen(width, height)
 end
 
 function love.keypressed(key)
