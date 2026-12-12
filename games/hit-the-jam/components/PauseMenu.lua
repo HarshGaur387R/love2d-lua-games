@@ -91,7 +91,20 @@ function PauseMenu:new(onResume)
     }
 
     self.buttons = self.menuButtons
+    self:resize()
     self:updateSelection()
+end
+
+function PauseMenu:resize()
+    local buttonX = (VIRTUAL_WIDTH - BUTTON_WIDTH) / 2
+    local firstButtonY = VIRTUAL_HEIGHT / 2
+
+    for _, buttons in ipairs({ self.menuButtons, self.confirmButtons }) do
+        buttons[1].x = buttonX
+        buttons[1].y = firstButtonY
+        buttons[2].x = buttonX
+        buttons[2].y = firstButtonY + BUTTON_HEIGHT + BUTTON_GAP
+    end
 end
 
 function PauseMenu:updateSelection()
