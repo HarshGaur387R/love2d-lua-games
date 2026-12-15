@@ -91,7 +91,7 @@ CHAPTERS = {
     },
 
     {
-        ["available"] = true,
+        ["available"] = false,
         ["name"] = "Savanna Jam",
         ["thumbnail"] = 'assets/images/chapter-2-cover-art.png',
         ["background"] = 'assets/images/chapter-2-playstate-bg.png',

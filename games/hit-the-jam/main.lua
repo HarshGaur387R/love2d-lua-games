@@ -58,12 +58,13 @@ function love.load()
     }
     GStateMachine = StateMachine {
         ["play"] = function() return PlayState() end,
-        ["countDown"] = function() return CountDownState() end
+        ["countDown"] = function() return CountDownState() end,
+        ["levelSelectorState"] = function() return LevelSelectorState() end
     }
 
     SCORE = 0
 
-    GStateMachine:change("countDown")
+    GStateMachine:change("levelSelectorState")
 
     love.keyboard.keysPressed = {}
     love.keyboard.keysReleased = {}
