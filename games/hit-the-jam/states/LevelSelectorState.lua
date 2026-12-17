@@ -4,7 +4,7 @@ require "classes.Button"
 local LEVEL_BUTTON_WIDTH = 176
 local LEVEL_BUTTON_HEIGHT = 132
 local CHAPTER_FADE_DURATION = 0.4
-local LEVEL_SLIDE_DURATION = 0.28
+local LEVEL_FADE_DURATION = 0.32
 local SELECTOR_FRAME_PATH = "assets/images/level-selector-screen.png"
 local SELECTOR_SCREEN_BOUNDS = {
     left = 78,
@@ -12,11 +12,6 @@ local SELECTOR_SCREEN_BOUNDS = {
     right = 467,
     bottom = 503
 }
-
-local LEVEL_BACKGROUND = { 0, 0, 0, 0.72 }
-local LEVEL_BORDER = THEME_COLORS.gray
-local SELECTED_LEVEL_BACKGROUND = THEME_COLORS.lightPink
-local SELECTED_LEVEL_BORDER = THEME_COLORS.brightPink
 
 LevelSelectorState = BaseState:extend()
 
@@ -26,9 +21,9 @@ function LevelSelectorState:enter()
     self.chapterImages = {}
     self.levelButton = nil
     self.selectorFrame = love.graphics.newImage(SELECTOR_FRAME_PATH)
-    self.font = love.graphics.newFont("assets/fonts/font.ttf", 20)
-    self.chapterFont = love.graphics.newFont("assets/fonts/font.ttf", 30)
-    self.hintFont = love.graphics.newFont("assets/fonts/font.ttf", 14)
+    self.font = love.graphics.newFont("assets/fonts/font.ttf", 28)
+    self.chapterFont = love.graphics.newFont("assets/fonts/font.ttf", 28)
+    self.hintFont = love.graphics.newFont("assets/fonts/font.ttf", 13)
 
     for chapterIndex, chapter in ipairs(CHAPTERS) do
         if chapter == CurrentChapter then
@@ -80,7 +75,8 @@ function LevelSelectorState:enter()
         width = LEVEL_BUTTON_WIDTH,
         height = LEVEL_BUTTON_HEIGHT,
         font = self.font,
-        borderWidth = 3,
+        bgColor = { 0, 0, 0, 0 },
+        borderWidth = 0,
         onClick = function()
             self:startSelectedLevel()
         end
@@ -113,17 +109,8 @@ function LevelSelectorState:layout()
     local levelY = self.screenArea.y
         + (self.screenArea.height - LEVEL_BUTTON_HEIGHT) / 2
 
+    self.levelButton.x = centerX
     self.levelButton.y = levelY
-    if self.levelTransition then
-        local progress = self.levelTransition.elapsed / LEVEL_SLIDE_DURATION
-        local direction = self.levelTransition.direction
-        local distance = self.levelTransition.distance
-        self.levelTransition.outgoing.x = centerX - direction * distance * progress
-        self.levelTransition.outgoing.y = levelY
-        self.levelButton.x = centerX + direction * distance * (1 - progress)
-    else
-        self.levelButton.x = centerX
-    end
 
     self.leftButton.x = self.screenArea.x + 6
     self.rightButton.x = self.screenArea.x + self.screenArea.width
@@ -143,9 +130,31 @@ function LevelSelectorState:updateLevelButton()
     local button = self.levelButton
     button.text = chapter.available and ("Level " .. self.levelIndex) or "Coming\nSoon"
     button.active = true
-    button.bgColor = SELECTED_LEVEL_BACKGROUND
-    button.borderColor = SELECTED_LEVEL_BORDER
-    button.textColor = THEME_COLORS.black
+    button.bgColor = { 0, 0, 0, 0 }
+    button.borderWidth = 0
+    button.textColor = THEME_COLORS.white
+end
+
+function LevelSelectorState:renderLevelButton(button, alpha)
+    local text = button.text
+    local font = button.font
+    alpha = alpha or 1
+    local lineCount = 1
+    for _ in text:gmatch("\n") do
+        lineCount = lineCount + 1
+    end
+    local textY = button.y + (button.height - font:getHeight() * lineCount) / 2
+
+    love.graphics.setFont(font)
+    love.graphics.setColor(0, 0, 0, 0.9 * alpha)
+    love.graphics.printf(text, button.x + 2, textY + 2, button.width, "center")
+    love.graphics.setColor(
+        THEME_COLORS.white[1],
+        THEME_COLORS.white[2],
+        THEME_COLORS.white[3],
+        alpha
+    )
+    love.graphics.printf(text, button.x, textY, button.width, "center")
 end
 
 function LevelSelectorState:canMove(direction)
@@ -208,8 +217,6 @@ function LevelSelectorState:moveSelection(direction)
     self:updateLevelButton()
     self.levelTransition = {
         outgoing = outgoingButton,
-        direction = direction,
-        distance = self.screenArea.width + LEVEL_BUTTON_WIDTH,
         elapsed = 0
     }
     self.levelButton.enabled = false
@@ -253,9 +260,9 @@ function LevelSelectorState:updateLevelTransition(dt)
 
     self.levelTransition.elapsed = math.min(
         self.levelTransition.elapsed + dt,
-        LEVEL_SLIDE_DURATION
+        LEVEL_FADE_DURATION
     )
-    if self.levelTransition.elapsed >= LEVEL_SLIDE_DURATION then
+    if self.levelTransition.elapsed >= LEVEL_FADE_DURATION then
         self.levelTransition = nil
         self.levelButton.enabled = true
     end
@@ -358,13 +365,21 @@ function LevelSelectorState:render()
     )
     love.graphics.setStencilTest()
 
+    love.graphics.setFont(self.chapterFont)
+    love.graphics.setColor(0, 0, 0, 0.9)
+    love.graphics.printf(
+        chapter.name,
+        self.screenArea.x + 2,
+        self.screenArea.y + 12,
+        self.screenArea.width,
+        "center"
+    )
     love.graphics.setColor(
         THEME_COLORS.lightPink[1],
         THEME_COLORS.lightPink[2],
         THEME_COLORS.lightPink[3],
         1
     )
-    love.graphics.setFont(self.chapterFont)
     love.graphics.printf(
         chapter.name,
         self.screenArea.x,
@@ -374,21 +389,37 @@ function LevelSelectorState:render()
     )
 
     if self.levelTransition then
-        self.levelTransition.outgoing:render()
-        self.levelButton:render()
+        local progress = self.levelTransition.elapsed / LEVEL_FADE_DURATION
+        self:renderLevelButton(self.levelTransition.outgoing, 1 - progress)
+        self:renderLevelButton(self.levelButton, progress)
     else
-        self.levelButton:render()
+        self:renderLevelButton(self.levelButton)
     end
     self.leftButton:render()
     self.rightButton:render()
 
+    love.graphics.setFont(self.hintFont)
+    love.graphics.setColor(0, 0, 0, 0.9)
+    love.graphics.printf(
+        chapter.available and "Choose a level" or "Coming soon",
+        self.screenArea.x + 1,
+        self.screenArea.y + self.screenArea.height - 41,
+        self.screenArea.width,
+        "center"
+    )
+    love.graphics.printf(
+        "Left / Right to browse   Enter to play",
+        self.screenArea.x + 1,
+        self.screenArea.y + self.screenArea.height - 21,
+        self.screenArea.width,
+        "center"
+    )
     love.graphics.setColor(
-        THEME_COLORS.white[1],
-        THEME_COLORS.white[2],
-        THEME_COLORS.white[3],
+        THEME_COLORS.gray[1],
+        THEME_COLORS.gray[2],
+        THEME_COLORS.gray[3],
         1
     )
-    love.graphics.setFont(self.hintFont)
     love.graphics.printf(
         chapter.available and "Choose a level" or "Coming soon",
         self.screenArea.x,
