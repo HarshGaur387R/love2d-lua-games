@@ -1,13 +1,17 @@
 require "states.BaseState"
 require "classes.Button"
 
-local DrawCoverImage = require "utilities.draw-cover-image"
-
 local LEVEL_BUTTON_WIDTH = 176
 local LEVEL_BUTTON_HEIGHT = 132
-local NAV_BUTTON_PADDING = 8
 local CHAPTER_FADE_DURATION = 0.4
 local LEVEL_SLIDE_DURATION = 0.28
+local SELECTOR_FRAME_PATH = "assets/images/level-selector-screen.png"
+local SELECTOR_SCREEN_BOUNDS = {
+    left = 78,
+    top = 72,
+    right = 467,
+    bottom = 503
+}
 
 local LEVEL_BACKGROUND = { 0, 0, 0, 0.72 }
 local LEVEL_BORDER = THEME_COLORS.gray
@@ -21,6 +25,7 @@ function LevelSelectorState:enter()
     self.levelIndex = CurrentLevel or 1
     self.chapterImages = {}
     self.levelButton = nil
+    self.selectorFrame = love.graphics.newImage(SELECTOR_FRAME_PATH)
     self.font = love.graphics.newFont("assets/fonts/font.ttf", 20)
     self.chapterFont = love.graphics.newFont("assets/fonts/font.ttf", 30)
     self.hintFont = love.graphics.newFont("assets/fonts/font.ttf", 14)
@@ -42,7 +47,7 @@ function LevelSelectorState:enter()
     local leftQuads = GetHUDQuads("move-left")
     local _, _, leftWidth, leftHeight = leftQuads.default:getViewport()
     self.leftButton = Button({
-        x = NAV_BUTTON_PADDING,
+        x = 0,
         y = 0,
         width = leftWidth,
         height = leftHeight,
@@ -57,7 +62,7 @@ function LevelSelectorState:enter()
     local rightQuads = GetHUDQuads("move-right")
     local _, _, rightWidth, rightHeight = rightQuads.default:getViewport()
     self.rightButton = Button({
-        x = VIRTUAL_WIDTH - rightWidth - NAV_BUTTON_PADDING,
+        x = 0,
         y = 0,
         width = rightWidth,
         height = rightHeight,
@@ -87,8 +92,26 @@ function LevelSelectorState:enter()
 end
 
 function LevelSelectorState:layout()
-    local centerX = (VIRTUAL_WIDTH - LEVEL_BUTTON_WIDTH) / 2
-    local levelY = math.floor((VIRTUAL_HEIGHT - LEVEL_BUTTON_HEIGHT) / 2)
+    local frameWidth, frameHeight = self.selectorFrame:getDimensions()
+    self.frameScale = math.min(
+        VIRTUAL_WIDTH / frameWidth,
+        VIRTUAL_HEIGHT / frameHeight
+    )
+    self.frameX = (VIRTUAL_WIDTH - frameWidth * self.frameScale) / 2
+    self.frameY = (VIRTUAL_HEIGHT - frameHeight * self.frameScale) / 2
+    self.screenArea = {
+        x = self.frameX + SELECTOR_SCREEN_BOUNDS.left * self.frameScale,
+        y = self.frameY + SELECTOR_SCREEN_BOUNDS.top * self.frameScale,
+        width = (SELECTOR_SCREEN_BOUNDS.right - SELECTOR_SCREEN_BOUNDS.left)
+            * self.frameScale,
+        height = (SELECTOR_SCREEN_BOUNDS.bottom - SELECTOR_SCREEN_BOUNDS.top)
+            * self.frameScale
+    }
+
+    local centerX = self.screenArea.x
+        + (self.screenArea.width - LEVEL_BUTTON_WIDTH) / 2
+    local levelY = self.screenArea.y
+        + (self.screenArea.height - LEVEL_BUTTON_HEIGHT) / 2
 
     self.levelButton.y = levelY
     if self.levelTransition then
@@ -102,8 +125,13 @@ function LevelSelectorState:layout()
         self.levelButton.x = centerX
     end
 
-    self.leftButton.y = levelY + (LEVEL_BUTTON_HEIGHT - self.leftButton.height) / 2
-    self.rightButton.y = levelY + (LEVEL_BUTTON_HEIGHT - self.rightButton.height) / 2
+    self.leftButton.x = self.screenArea.x + 6
+    self.rightButton.x = self.screenArea.x + self.screenArea.width
+        - self.rightButton.width - 6
+    self.leftButton.y = self.screenArea.y
+        + (self.screenArea.height - self.leftButton.height) / 2
+    self.rightButton.y = self.screenArea.y
+        + (self.screenArea.height - self.rightButton.height) / 2
 end
 
 function LevelSelectorState:resize()
@@ -154,8 +182,10 @@ function LevelSelectorState:moveSelection(direction)
         self.levelIndex = nextLevel
     end
 
-    local centerX = (VIRTUAL_WIDTH - LEVEL_BUTTON_WIDTH) / 2
-    local levelY = math.floor((VIRTUAL_HEIGHT - LEVEL_BUTTON_HEIGHT) / 2)
+    local centerX = self.screenArea.x
+        + (self.screenArea.width - LEVEL_BUTTON_WIDTH) / 2
+    local levelY = self.screenArea.y
+        + (self.screenArea.height - LEVEL_BUTTON_HEIGHT) / 2
     local outgoingButton = Button({
         x = centerX,
         y = levelY,
@@ -179,7 +209,7 @@ function LevelSelectorState:moveSelection(direction)
     self.levelTransition = {
         outgoing = outgoingButton,
         direction = direction,
-        distance = VIRTUAL_WIDTH,
+        distance = self.screenArea.width + LEVEL_BUTTON_WIDTH,
         elapsed = 0
     }
     self.levelButton.enabled = false
@@ -264,16 +294,69 @@ function LevelSelectorState:render()
     local oldFont = love.graphics.getFont()
     local chapter = CHAPTERS[self.chapterIndex]
 
+    love.graphics.setColor(
+        THEME_COLORS.black[1],
+        THEME_COLORS.black[2],
+        THEME_COLORS.black[3],
+        1
+    )
+    love.graphics.rectangle("fill", 0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
+
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(
+        self.selectorFrame,
+        self.frameX,
+        self.frameY,
+        0,
+        self.frameScale,
+        self.frameScale
+    )
+
+    love.graphics.stencil(function()
+        love.graphics.rectangle(
+            "fill",
+            self.screenArea.x,
+            self.screenArea.y,
+            self.screenArea.width,
+            self.screenArea.height
+        )
+    end, "replace", 1)
+    love.graphics.setStencilTest("equal", 1)
+
+    local function drawChapterCover(image, alpha)
+        if not image then
+            return
+        end
+
+        local imageWidth, imageHeight = image:getDimensions()
+        local scale = math.max(
+            self.screenArea.width / imageWidth,
+            self.screenArea.height / imageHeight
+        )
+        local x = self.screenArea.x + (self.screenArea.width - imageWidth * scale) / 2
+        local y = self.screenArea.y + (self.screenArea.height - imageHeight * scale) / 2
+
+        love.graphics.setColor(1, 1, 1, alpha)
+        love.graphics.draw(image, x, y, 0, scale, scale)
+    end
+
     if self.previousChapterImage and self.chapterFadeElapsed then
         local progress = self.chapterFadeElapsed / CHAPTER_FADE_DURATION
         progress = progress * progress * (3 - 2 * progress)
-        DrawCoverImage(self.previousChapterImage)
-        DrawCoverImage(self.chapterImages[self.chapterIndex], progress)
+        drawChapterCover(self.previousChapterImage, 1)
+        drawChapterCover(self.chapterImages[self.chapterIndex], progress)
     else
-        DrawCoverImage(self.chapterImages[self.chapterIndex])
+        drawChapterCover(self.chapterImages[self.chapterIndex], 1)
     end
-    love.graphics.setColor(0, 0, 0, 0.48)
-    love.graphics.rectangle("fill", 0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
+    love.graphics.setColor(0, 0, 0, 0.24)
+    love.graphics.rectangle(
+        "fill",
+        self.screenArea.x,
+        self.screenArea.y,
+        self.screenArea.width,
+        self.screenArea.height
+    )
+    love.graphics.setStencilTest()
 
     love.graphics.setColor(
         THEME_COLORS.lightPink[1],
@@ -282,7 +365,13 @@ function LevelSelectorState:render()
         1
     )
     love.graphics.setFont(self.chapterFont)
-    love.graphics.printf(chapter.name, 45, 50, VIRTUAL_WIDTH - 90, "center")
+    love.graphics.printf(
+        chapter.name,
+        self.screenArea.x,
+        self.screenArea.y + 10,
+        self.screenArea.width,
+        "center"
+    )
 
     if self.levelTransition then
         self.levelTransition.outgoing:render()
@@ -302,16 +391,16 @@ function LevelSelectorState:render()
     love.graphics.setFont(self.hintFont)
     love.graphics.printf(
         chapter.available and "Choose a level" or "Coming soon",
-        0,
-        VIRTUAL_HEIGHT - 54,
-        VIRTUAL_WIDTH,
+        self.screenArea.x,
+        self.screenArea.y + self.screenArea.height - 42,
+        self.screenArea.width,
         "center"
     )
     love.graphics.printf(
         "Left / Right to browse   Enter to play",
-        0,
-        VIRTUAL_HEIGHT - 32,
-        VIRTUAL_WIDTH,
+        self.screenArea.x,
+        self.screenArea.y + self.screenArea.height - 22,
+        self.screenArea.width,
         "center"
     )
 
