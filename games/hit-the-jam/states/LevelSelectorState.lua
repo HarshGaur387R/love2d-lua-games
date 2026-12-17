@@ -3,15 +3,11 @@ require "classes.Button"
 
 local LEVEL_BUTTON_WIDTH = 176
 local LEVEL_BUTTON_HEIGHT = 132
+local NAV_BUTTON_SCALE = 1.5
+local PLAY_BUTTON_WIDTH = 128
+local PLAY_BUTTON_HEIGHT = 52
 local CHAPTER_FADE_DURATION = 0.4
 local LEVEL_FADE_DURATION = 0.32
-local SELECTOR_FRAME_PATH = "assets/images/level-selector-screen.png"
-local SELECTOR_SCREEN_BOUNDS = {
-    left = 78,
-    top = 72,
-    right = 467,
-    bottom = 503
-}
 
 LevelSelectorState = BaseState:extend()
 
@@ -20,10 +16,8 @@ function LevelSelectorState:enter()
     self.levelIndex = CurrentLevel or 1
     self.chapterImages = {}
     self.levelButton = nil
-    self.selectorFrame = love.graphics.newImage(SELECTOR_FRAME_PATH)
     self.font = love.graphics.newFont("assets/fonts/font.ttf", 28)
-    self.chapterFont = love.graphics.newFont("assets/fonts/font.ttf", 28)
-    self.hintFont = love.graphics.newFont("assets/fonts/font.ttf", 13)
+    self.hintFont = love.graphics.newFont("assets/fonts/font.ttf", 15)
 
     for chapterIndex, chapter in ipairs(CHAPTERS) do
         if chapter == CurrentChapter then
@@ -44,8 +38,8 @@ function LevelSelectorState:enter()
     self.leftButton = Button({
         x = 0,
         y = 0,
-        width = leftWidth,
-        height = leftHeight,
+        width = leftWidth * NAV_BUTTON_SCALE,
+        height = leftHeight * NAV_BUTTON_SCALE,
         image = GSprites["HUD"],
         quad = leftQuads.default,
         pressedQuad = leftQuads.pressed,
@@ -59,13 +53,29 @@ function LevelSelectorState:enter()
     self.rightButton = Button({
         x = 0,
         y = 0,
-        width = rightWidth,
-        height = rightHeight,
+        width = rightWidth * NAV_BUTTON_SCALE,
+        height = rightHeight * NAV_BUTTON_SCALE,
         image = GSprites["HUD"],
         quad = rightQuads.default,
         pressedQuad = rightQuads.pressed,
         onClick = function()
             self:moveSelection(1)
+        end
+    })
+
+    self.playButton = Button({
+        x = 0,
+        y = 0,
+        width = PLAY_BUTTON_WIDTH,
+        height = PLAY_BUTTON_HEIGHT,
+        text = "PLAY",
+        font = love.graphics.newFont("assets/fonts/font.ttf", 20),
+        textColor = THEME_COLORS.white,
+        bgColor = THEME_COLORS.darkPink,
+        borderColor = THEME_COLORS.white,
+        borderWidth = 2,
+        onClick = function()
+            self:startSelectedLevel()
         end
     })
 
@@ -88,20 +98,11 @@ function LevelSelectorState:enter()
 end
 
 function LevelSelectorState:layout()
-    local frameWidth, frameHeight = self.selectorFrame:getDimensions()
-    self.frameScale = math.min(
-        VIRTUAL_WIDTH / frameWidth,
-        VIRTUAL_HEIGHT / frameHeight
-    )
-    self.frameX = (VIRTUAL_WIDTH - frameWidth * self.frameScale) / 2
-    self.frameY = (VIRTUAL_HEIGHT - frameHeight * self.frameScale) / 2
     self.screenArea = {
-        x = self.frameX + SELECTOR_SCREEN_BOUNDS.left * self.frameScale,
-        y = self.frameY + SELECTOR_SCREEN_BOUNDS.top * self.frameScale,
-        width = (SELECTOR_SCREEN_BOUNDS.right - SELECTOR_SCREEN_BOUNDS.left)
-            * self.frameScale,
-        height = (SELECTOR_SCREEN_BOUNDS.bottom - SELECTOR_SCREEN_BOUNDS.top)
-            * self.frameScale
+        x = 0,
+        y = 0,
+        width = VIRTUAL_WIDTH,
+        height = VIRTUAL_HEIGHT
     }
 
     local centerX = self.screenArea.x
@@ -111,6 +112,11 @@ function LevelSelectorState:layout()
 
     self.levelButton.x = centerX
     self.levelButton.y = levelY
+
+    self.playButton.x = self.screenArea.x
+        + (self.screenArea.width - PLAY_BUTTON_WIDTH) / 2
+    self.playButton.y = self.screenArea.y + self.screenArea.height
+        - PLAY_BUTTON_HEIGHT - 76
 
     self.leftButton.x = self.screenArea.x + 6
     self.rightButton.x = self.screenArea.x + self.screenArea.width
@@ -170,6 +176,7 @@ function LevelSelectorState:updateNavigationButtons()
     local canNavigate = self.levelTransition == nil and self.chapterFadeElapsed == nil
     self.leftButton.enabled = canNavigate and self:canMove(-1)
     self.rightButton.enabled = canNavigate and self:canMove(1)
+    self.playButton.enabled = canNavigate and CHAPTERS[self.chapterIndex].available
 end
 
 function LevelSelectorState:moveSelection(direction)
@@ -210,6 +217,7 @@ function LevelSelectorState:moveSelection(direction)
     })
 
     if self.chapterIndex ~= previousChapterIndex then
+        self.previousChapterIndex = previousChapterIndex
         self.previousChapterImage = self.chapterImages[previousChapterIndex]
         self.chapterFadeElapsed = 0
     end
@@ -248,6 +256,7 @@ function LevelSelectorState:updateChapterFade(dt)
         if self.chapterFadeElapsed >= CHAPTER_FADE_DURATION then
             self.chapterFadeElapsed = nil
             self.previousChapterImage = nil
+            self.previousChapterIndex = nil
             self:updateNavigationButtons()
         end
     end
@@ -277,6 +286,10 @@ function LevelSelectorState:update(dt)
     local leftClicked = self.leftButton:update()
     local rightClicked = self.rightButton:update()
 
+    if self.playButton:update() then
+        return
+    end
+
     if self.levelButton:update() then
         return
     end
@@ -300,35 +313,6 @@ function LevelSelectorState:render()
     local oldRed, oldGreen, oldBlue, oldAlpha = love.graphics.getColor()
     local oldFont = love.graphics.getFont()
     local chapter = CHAPTERS[self.chapterIndex]
-
-    love.graphics.setColor(
-        THEME_COLORS.black[1],
-        THEME_COLORS.black[2],
-        THEME_COLORS.black[3],
-        1
-    )
-    love.graphics.rectangle("fill", 0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
-
-    love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(
-        self.selectorFrame,
-        self.frameX,
-        self.frameY,
-        0,
-        self.frameScale,
-        self.frameScale
-    )
-
-    love.graphics.stencil(function()
-        love.graphics.rectangle(
-            "fill",
-            self.screenArea.x,
-            self.screenArea.y,
-            self.screenArea.width,
-            self.screenArea.height
-        )
-    end, "replace", 1)
-    love.graphics.setStencilTest("equal", 1)
 
     local function drawChapterCover(image, alpha)
         if not image then
@@ -355,38 +339,6 @@ function LevelSelectorState:render()
     else
         drawChapterCover(self.chapterImages[self.chapterIndex], 1)
     end
-    love.graphics.setColor(0, 0, 0, 0.24)
-    love.graphics.rectangle(
-        "fill",
-        self.screenArea.x,
-        self.screenArea.y,
-        self.screenArea.width,
-        self.screenArea.height
-    )
-    love.graphics.setStencilTest()
-
-    love.graphics.setFont(self.chapterFont)
-    love.graphics.setColor(0, 0, 0, 0.9)
-    love.graphics.printf(
-        chapter.name,
-        self.screenArea.x + 2,
-        self.screenArea.y + 12,
-        self.screenArea.width,
-        "center"
-    )
-    love.graphics.setColor(
-        THEME_COLORS.lightPink[1],
-        THEME_COLORS.lightPink[2],
-        THEME_COLORS.lightPink[3],
-        1
-    )
-    love.graphics.printf(
-        chapter.name,
-        self.screenArea.x,
-        self.screenArea.y + 10,
-        self.screenArea.width,
-        "center"
-    )
 
     if self.levelTransition then
         local progress = self.levelTransition.elapsed / LEVEL_FADE_DURATION
@@ -397,44 +349,30 @@ function LevelSelectorState:render()
     end
     self.leftButton:render()
     self.rightButton:render()
+    self.playButton:render()
+
+    local hintPanelX = self.screenArea.x + 12
+    local hintPanelY = self.screenArea.y + self.screenArea.height - 60
+    local hintPanelWidth = self.screenArea.width - 24
+    local hintPanelHeight = 52
 
     love.graphics.setFont(self.hintFont)
-    love.graphics.setColor(0, 0, 0, 0.9)
+    love.graphics.setColor(1, 1, 1, 1)
     love.graphics.printf(
-        chapter.available and "Choose a level" or "Coming soon",
-        self.screenArea.x + 1,
-        self.screenArea.y + self.screenArea.height - 41,
-        self.screenArea.width,
-        "center"
-    )
-    love.graphics.printf(
-        "Left / Right to browse   Enter to play",
-        self.screenArea.x + 1,
-        self.screenArea.y + self.screenArea.height - 21,
-        self.screenArea.width,
-        "center"
-    )
-    love.graphics.setColor(
-        THEME_COLORS.gray[1],
-        THEME_COLORS.gray[2],
-        THEME_COLORS.gray[3],
-        1
-    )
-    love.graphics.printf(
-        chapter.available and "Choose a level" or "Coming soon",
-        self.screenArea.x,
-        self.screenArea.y + self.screenArea.height - 42,
-        self.screenArea.width,
-        "center"
-    )
-    love.graphics.printf(
-        "Left / Right to browse   Enter to play",
-        self.screenArea.x,
-        self.screenArea.y + self.screenArea.height - 22,
-        self.screenArea.width,
+        "Tap arrows to browse",
+        hintPanelX,
+        hintPanelY + 7,
+        hintPanelWidth,
         "center"
     )
 
+    love.graphics.printf(
+        "PLAY / Enter to start",
+        hintPanelX,
+        hintPanelY + 27,
+        hintPanelWidth,
+        "center"
+    )
     love.graphics.setColor(oldRed, oldGreen, oldBlue, oldAlpha)
     love.graphics.setFont(oldFont)
 end
