@@ -3,29 +3,39 @@ require "classes.Button"
 PauseMenu = Object:extend()
 
 local BUTTON_WIDTH = 210
-local BUTTON_HEIGHT = 58
 local BUTTON_GAP = 18
+local TITLE_BUTTON_GAP = 24
 
-function PauseMenu:new(onResume)
+function PauseMenu:new(onResume, onMenu)
     assert(type(onResume) == "function", "PauseMenu requires an onResume callback")
+    assert(type(onMenu) == "function", "PauseMenu requires an onMenu callback")
+
+    local buttonQuads = GetHUDQuads("text-button")
+    local _, _, buttonImageWidth, buttonImageHeight = buttonQuads.default:getViewport()
 
     self.onResume = onResume
+    self.onMenu = onMenu
     self.selectedIndex = 1
     self.font = love.graphics.newFont("assets/fonts/font.ttf", 28)
     self.titleFont = love.graphics.newFont("assets/fonts/font.ttf", 36)
     self.confirmingQuit = false
+    self.buttonHeight = BUTTON_WIDTH * buttonImageHeight / buttonImageWidth
 
     local buttonX = (VIRTUAL_WIDTH - BUTTON_WIDTH) / 2
     local firstButtonY = VIRTUAL_HEIGHT / 2
+    local menuFirstButtonY = firstButtonY - self.buttonHeight / 4
 
     self.menuButtons = {
         Button({
             x = buttonX,
-            y = firstButtonY,
+            y = menuFirstButtonY,
             width = BUTTON_WIDTH,
-            height = BUTTON_HEIGHT,
+            height = self.buttonHeight,
             text = "Resume",
             font = self.font,
+            image = GSprites["HUD"],
+            quad = buttonQuads.default,
+            pressedQuad = buttonQuads.pressed,
             bgColor = THEME_COLORS.darkPink,
             borderColor = THEME_COLORS.gray,
             textColor = THEME_COLORS.white,
@@ -37,11 +47,32 @@ function PauseMenu:new(onResume)
         }),
         Button({
             x = buttonX,
-            y = firstButtonY + BUTTON_HEIGHT + BUTTON_GAP,
+            y = menuFirstButtonY + 2 * (self.buttonHeight + BUTTON_GAP),
             width = BUTTON_WIDTH,
-            height = BUTTON_HEIGHT,
+            height = self.buttonHeight,
+            text = "Menu",
+            font = self.font,
+            image = GSprites["HUD"],
+            quad = buttonQuads.default,
+            pressedQuad = buttonQuads.pressed,
+            textColor = THEME_COLORS.white,
+            borderColor = THEME_COLORS.gray,
+            borderWidth = 2,
+            onClick = function()
+                GSounds["confirm"]:play()
+                self.onMenu()
+            end
+        }),
+        Button({
+            x = buttonX,
+            y = menuFirstButtonY + self.buttonHeight + BUTTON_GAP,
+            width = BUTTON_WIDTH,
+            height = self.buttonHeight,
             text = "Quit",
             font = self.font,
+            image = GSprites["HUD"],
+            quad = buttonQuads.default,
+            pressedQuad = buttonQuads.pressed,
             bgColor = THEME_COLORS.darkPink,
             borderColor = THEME_COLORS.gray,
             textColor = THEME_COLORS.white,
@@ -51,9 +82,10 @@ function PauseMenu:new(onResume)
                 self.confirmingQuit = true
                 self.selectedIndex = 1
                 self.buttons = self.confirmButtons
+                self:resize()
                 self:updateSelection()
             end
-        })
+        }),
     }
 
     self.confirmButtons = {
@@ -61,9 +93,12 @@ function PauseMenu:new(onResume)
             x = buttonX,
             y = firstButtonY,
             width = BUTTON_WIDTH,
-            height = BUTTON_HEIGHT,
+            height = self.buttonHeight,
             text = "Cancel",
             font = self.font,
+            image = GSprites["HUD"],
+            quad = buttonQuads.default,
+            pressedQuad = buttonQuads.pressed,
             bgColor = THEME_COLORS.darkPink,
             borderColor = THEME_COLORS.gray,
             textColor = THEME_COLORS.white,
@@ -73,16 +108,20 @@ function PauseMenu:new(onResume)
                 self.confirmingQuit = false
                 self.selectedIndex = 2
                 self.buttons = self.menuButtons
+                self:resize()
                 self:updateSelection()
             end
         }),
         Button({
             x = buttonX,
-            y = firstButtonY + BUTTON_HEIGHT + BUTTON_GAP,
+            y = firstButtonY + self.buttonHeight + BUTTON_GAP,
             width = BUTTON_WIDTH,
-            height = BUTTON_HEIGHT,
+            height = self.buttonHeight,
             text = "Quit",
             font = self.font,
+            image = GSprites["HUD"],
+            quad = buttonQuads.default,
+            pressedQuad = buttonQuads.pressed,
             bgColor = THEME_COLORS.darkPink,
             borderColor = THEME_COLORS.gray,
             textColor = THEME_COLORS.white,
@@ -101,13 +140,22 @@ end
 
 function PauseMenu:resize()
     local buttonX = (VIRTUAL_WIDTH - BUTTON_WIDTH) / 2
-    local firstButtonY = VIRTUAL_HEIGHT / 2
+    local titleHeight = self.titleFont:getHeight()
 
     for _, buttons in ipairs({ self.menuButtons, self.confirmButtons }) do
-        buttons[1].x = buttonX
-        buttons[1].y = firstButtonY
-        buttons[2].x = buttonX
-        buttons[2].y = firstButtonY + BUTTON_HEIGHT + BUTTON_GAP
+        local buttonsHeight = #buttons * self.buttonHeight
+            + (#buttons - 1) * BUTTON_GAP
+        local titleY = (VIRTUAL_HEIGHT - titleHeight - TITLE_BUTTON_GAP - buttonsHeight) / 2
+        local firstButtonY = titleY + titleHeight + TITLE_BUTTON_GAP
+
+        for index, button in ipairs(buttons) do
+            button.x = buttonX
+            button.y = firstButtonY + (index - 1) * (self.buttonHeight + BUTTON_GAP)
+        end
+
+        if buttons == self.buttons then
+            self.titleY = titleY
+        end
     end
 end
 
@@ -165,7 +213,7 @@ function PauseMenu:render()
     )
     love.graphics.setFont(self.titleFont)
     local title = self.confirmingQuit and "Quit game?" or "Paused"
-    love.graphics.printf(title, 0, VIRTUAL_HEIGHT / 2 - 112, VIRTUAL_WIDTH, "center")
+    love.graphics.printf(title, 0, self.titleY, VIRTUAL_WIDTH, "center")
 
     for _, button in ipairs(self.buttons) do
         button:render()
