@@ -7,8 +7,16 @@ CountDownState = BaseState:extend()
 
 function CountDownState:enter()
     self.IsCounting = true
-    self.counts = 3
+    self.countdownImage = love.graphics.newImage("assets/images/countdown-sprite.png")
+    self.countdownQuads = {
+        love.graphics.newQuad(46, 13, 120, 183, self.countdownImage),
+        love.graphics.newQuad(367, 13, 149, 183, self.countdownImage),
+        love.graphics.newQuad(703, 13, 149, 183, self.countdownImage),
+        love.graphics.newQuad(988, 20, 251, 169, self.countdownImage)
+    }
+    self.countdownIndex = 1
     self.countdownElapsed = 0
+    GSounds["Select"]:play()
     local backgroundPath = CurrentChapter["background"]
     if backgroundPath and backgroundPath ~= "" then
         self.background = love.graphics.newImage(backgroundPath)
@@ -47,12 +55,16 @@ function CountDownState:update(dt)
 
         while self.countdownElapsed >= 1 do
             self.countdownElapsed = self.countdownElapsed - 1
-            self.counts = self.counts - 1
+            self.countdownIndex = self.countdownIndex + 1
 
-            if self.counts == 0 then
+            if self.countdownIndex > #self.countdownQuads then
                 self.IsCounting = false
-                GStateMachine:change('play')
+                GStateMachine:change("play")
                 return
+            elseif self.countdownIndex == #self.countdownQuads then
+                GSounds["Beep"]:play()
+            else
+                GSounds["Select"]:play()
             end
         end
     end
@@ -62,6 +74,17 @@ end
 function CountDownState:render()
     DrawCoverImage(self.background)
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.printf(tostring(self.counts), 0, VIRTUAL_HEIGHT / 2 - 16, VIRTUAL_WIDTH, "center")
+    local quad = self.countdownQuads[self.countdownIndex]
+    local _, _, width, height = quad:getViewport()
+    local scale = 0.8
+    love.graphics.draw(
+        self.countdownImage,
+        quad,
+        (VIRTUAL_WIDTH - width * scale) / 2,
+        (VIRTUAL_HEIGHT - height * scale) / 2,
+        0,
+        scale,
+        scale
+    )
     ArrowsButtonBox:render()
 end
