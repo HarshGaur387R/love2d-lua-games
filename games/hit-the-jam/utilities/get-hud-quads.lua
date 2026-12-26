@@ -22,6 +22,10 @@ local HUD_QUAD_DEFINITIONS = {
     star = {
         default = { 2, 66, 52, 48 },
         pressed = { 56, 66, 52, 48 }
+    },
+    ["text-button"] = {
+        default = { 193, 66, 80, 38 },
+        pressed = { 275, 66, 80, 38 }
     }
 }
 

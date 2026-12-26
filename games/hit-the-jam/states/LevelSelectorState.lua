@@ -8,6 +8,13 @@ local PLAY_BUTTON_WIDTH = 128
 local PLAY_BUTTON_HEIGHT = 52
 local CHAPTER_FADE_DURATION = 0.4
 local LEVEL_FADE_DURATION = 0.32
+local TRANSITION_SETTINGS = {
+    number_of_squares = 20,
+    delay = 0.025,
+    square_speed = 1800,
+    square_sizes = { 16, 26, 36 },
+    interval_before_next_state = 0.1
+}
 
 LevelSelectorState = BaseState:extend()
 
@@ -16,6 +23,7 @@ function LevelSelectorState:enter()
     self.levelIndex = CurrentLevel or 1
     self.chapterImages = {}
     self.levelButton = nil
+    self.transitionSquares = nil
     self.font = love.graphics.newFont("assets/fonts/font.ttf", 28)
     self.hintFont = love.graphics.newFont("assets/fonts/font.ttf", 15)
 
@@ -131,6 +139,51 @@ function LevelSelectorState:resize()
     self:layout()
 end
 
+function LevelSelectorState:startCountdownTransition()
+    self.transitionSquares = {}
+    self.transitionElapsed = 0
+    self.transitionDuration = 0
+
+    local columns = math.max(
+        1,
+        math.ceil(math.sqrt(
+            TRANSITION_SETTINGS.number_of_squares * VIRTUAL_WIDTH / VIRTUAL_HEIGHT
+        ))
+    )
+    local rows = math.ceil(TRANSITION_SETTINGS.number_of_squares / columns)
+
+    for index = 1, TRANSITION_SETTINGS.number_of_squares do
+        local size = TRANSITION_SETTINGS.square_sizes[
+            love.math.random(#TRANSITION_SETTINGS.square_sizes)
+        ]
+        local delay = (index - 1) * TRANSITION_SETTINGS.delay
+        local row = math.floor((index - 1) / columns)
+        local column = (index - 1) % columns
+        local squaresInRow = math.min(
+            columns,
+            TRANSITION_SETTINGS.number_of_squares - row * columns
+        )
+        local cellWidth = VIRTUAL_WIDTH / squaresInRow
+        local cellHeight = VIRTUAL_HEIGHT / rows
+        local targetSize = math.max(size, cellWidth, cellHeight)
+
+        self.transitionSquares[index] = {
+            x = (column + 0.5) * cellWidth,
+            y = (row + 0.5) * cellHeight,
+            size = size,
+            targetSize = targetSize,
+            delay = delay
+        }
+
+        local coverTime = delay
+            + (targetSize - size) / TRANSITION_SETTINGS.square_speed
+        self.transitionDuration = math.max(self.transitionDuration, coverTime)
+    end
+
+    self.transitionDuration = self.transitionDuration
+        + TRANSITION_SETTINGS.interval_before_next_state
+end
+
 function LevelSelectorState:updateLevelButton()
     local chapter = CHAPTERS[self.chapterIndex]
     local button = self.levelButton
@@ -173,7 +226,9 @@ function LevelSelectorState:canMove(direction)
 end
 
 function LevelSelectorState:updateNavigationButtons()
-    local canNavigate = self.levelTransition == nil and self.chapterFadeElapsed == nil
+    local canNavigate = self.levelTransition == nil
+        and self.chapterFadeElapsed == nil
+        and self.transitionSquares == nil
     self.leftButton.enabled = canNavigate and self:canMove(-1)
     self.rightButton.enabled = canNavigate and self:canMove(1)
     self.playButton.enabled = canNavigate and CHAPTERS[self.chapterIndex].available
@@ -183,6 +238,8 @@ function LevelSelectorState:moveSelection(direction)
     if self.levelTransition or self.chapterFadeElapsed or not self:canMove(direction) then
         return
     end
+
+    GSounds["Select"]:play()
 
     local previousChapterIndex = self.chapterIndex
     local chapter = CHAPTERS[self.chapterIndex]
@@ -233,7 +290,7 @@ function LevelSelectorState:moveSelection(direction)
 end
 
 function LevelSelectorState:startSelectedLevel()
-    if self.levelTransition or self.chapterFadeElapsed then
+    if self.levelTransition or self.chapterFadeElapsed or self.transitionSquares then
         return
     end
 
@@ -244,7 +301,8 @@ function LevelSelectorState:startSelectedLevel()
 
     CurrentChapter = chapter
     CurrentLevel = self.levelIndex
-    GStateMachine:change("countDown")
+    GSounds["confirm"]:play()
+    self:startCountdownTransition()
 end
 
 function LevelSelectorState:updateChapterFade(dt)
@@ -280,6 +338,14 @@ function LevelSelectorState:updateLevelTransition(dt)
 end
 
 function LevelSelectorState:update(dt)
+    if self.transitionSquares then
+        self.transitionElapsed = self.transitionElapsed + dt
+        if self.transitionElapsed >= self.transitionDuration then
+            GStateMachine:change("countDown")
+        end
+        return
+    end
+
     self:updateChapterFade(dt)
     self:updateLevelTransition(dt)
 
@@ -373,6 +439,25 @@ function LevelSelectorState:render()
         hintPanelWidth,
         "center"
     )
+    if self.transitionSquares then
+        love.graphics.setColor(1, 1, 1, 1)
+        for _, square in ipairs(self.transitionSquares) do
+            if self.transitionElapsed >= square.delay then
+                local growthElapsed = self.transitionElapsed - square.delay
+                local size = math.min(
+                    square.size + growthElapsed * TRANSITION_SETTINGS.square_speed,
+                    square.targetSize
+                )
+                love.graphics.rectangle(
+                    "fill",
+                    square.x - size / 2,
+                    square.y - size / 2,
+                    size,
+                    size
+                )
+            end
+        end
+    end
     love.graphics.setColor(oldRed, oldGreen, oldBlue, oldAlpha)
     love.graphics.setFont(oldFont)
 end
