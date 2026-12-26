@@ -69,6 +69,7 @@ CHAPTERS = {
     {
         ["available"] = true,
         ["name"] = "Arcade City",
+        ["loop_music"] = "assets/songs/chapter 1/menu-loop.wav",
         ["thumbnail"] = 'assets/images/chapter-1-cover-art.png',
         ["background"] = 'assets/images/chapter-1-playstate-bg.jpeg',
         ["levels"] = {
@@ -93,6 +94,7 @@ CHAPTERS = {
     {
         ["available"] = false,
         ["name"] = "Savanna Jam",
+        ["loop_music"] = "assets/songs/chapter 2/menu-loop.wav",
         ["thumbnail"] = 'assets/images/chapter-2-cover-art.png',
         ["background"] = 'assets/images/chapter-2-playstate-bg.png',
         ["levels"] = {
