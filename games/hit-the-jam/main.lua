@@ -56,6 +56,16 @@ function love.load()
         ["Drag"] = love.graphics.newImage("assets/images/arrow-drag.png"),
         ["HUD"] = love.graphics.newImage("assets/images/HitTheJamHUD.png")
     }
+    local beepContents, beepReadError = love.filesystem.read("assets/sfx/beep.mp3")
+    assert(beepContents, string.format("Unable to read sound asset 'assets/sfx/beep.mp3': %s", beepReadError))
+    GSounds = {
+        ["Select"] = love.audio.newSource("assets/sfx/select-sound.mp3", "static"),
+        ["Beep"] = love.audio.newSource(
+            love.filesystem.newFileData(beepContents, "beep.wav"),
+            "static"
+        ),
+        ["confirm"] = love.audio.newSource("assets/sfx/confirm-sound.mp3", "static")
+    }
     GStateMachine = StateMachine {
         ["play"] = function() return PlayState() end,
         ["countDown"] = function() return CountDownState() end,
