@@ -31,6 +31,7 @@ function PauseMenu:new(onResume)
             textColor = THEME_COLORS.white,
             borderWidth = 2,
             onClick = function()
+                GSounds["confirm"]:play()
                 self.onResume()
             end
         }),
@@ -46,6 +47,7 @@ function PauseMenu:new(onResume)
             textColor = THEME_COLORS.white,
             borderWidth = 2,
             onClick = function()
+                GSounds["confirm"]:play()
                 self.confirmingQuit = true
                 self.selectedIndex = 1
                 self.buttons = self.confirmButtons
@@ -67,6 +69,7 @@ function PauseMenu:new(onResume)
             textColor = THEME_COLORS.white,
             borderWidth = 2,
             onClick = function()
+                GSounds["confirm"]:play()
                 self.confirmingQuit = false
                 self.selectedIndex = 2
                 self.buttons = self.menuButtons
@@ -85,6 +88,7 @@ function PauseMenu:new(onResume)
             textColor = THEME_COLORS.white,
             borderWidth = 2,
             onClick = function()
+                GSounds["confirm"]:play()
                 love.event.quit()
             end
         })
@@ -134,9 +138,11 @@ function PauseMenu:update()
     elseif love.keyboard.wasPressed("up") then
         self.selectedIndex = (self.selectedIndex - 2) % #self.buttons + 1
         self:updateSelection()
+        GSounds["Select"]:play()
     elseif love.keyboard.wasPressed("down") then
         self.selectedIndex = self.selectedIndex % #self.buttons + 1
         self:updateSelection()
+        GSounds["Select"]:play()
     elseif love.keyboard.wasPressed("return")
         or love.keyboard.wasPressed("kpenter")
         or love.keyboard.wasPressed("space") then
