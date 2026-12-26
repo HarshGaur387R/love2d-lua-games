@@ -5,7 +5,6 @@ local LEVEL_BUTTON_WIDTH = 176
 local LEVEL_BUTTON_HEIGHT = 132
 local NAV_BUTTON_SCALE = 1.5
 local PLAY_BUTTON_WIDTH = 128
-local PLAY_BUTTON_HEIGHT = 52
 local CHAPTER_FADE_DURATION = 0.4
 local LEVEL_FADE_DURATION = 0.32
 local TRANSITION_SETTINGS = {
@@ -71,17 +70,20 @@ function LevelSelectorState:enter()
         end
     })
 
+    local playQuads = GetHUDQuads("text-button")
+    local _, _, playImageWidth, playImageHeight = playQuads.default:getViewport()
+    local playButtonHeight = PLAY_BUTTON_WIDTH * playImageHeight / playImageWidth
     self.playButton = Button({
         x = 0,
         y = 0,
         width = PLAY_BUTTON_WIDTH,
-        height = PLAY_BUTTON_HEIGHT,
+        height = playButtonHeight,
         text = "PLAY",
         font = love.graphics.newFont("assets/fonts/font.ttf", 20),
         textColor = THEME_COLORS.white,
-        bgColor = THEME_COLORS.darkPink,
-        borderColor = THEME_COLORS.white,
-        borderWidth = 2,
+        image = GSprites["HUD"],
+        quad = playQuads.default,
+        pressedQuad = playQuads.pressed,
         onClick = function()
             self:startSelectedLevel()
         end
@@ -103,6 +105,34 @@ function LevelSelectorState:enter()
     self:layout()
     self:updateLevelButton()
     self:updateNavigationButtons()
+    self:updateChapterMusic()
+end
+
+function LevelSelectorState:updateChapterMusic()
+    local musicPath = CHAPTERS[self.chapterIndex].loop_music
+    if musicPath == self.menuMusicPath then
+        return
+    end
+
+    if self.menuMusic then
+        self.menuMusic:stop()
+        self.menuMusic = nil
+    end
+
+    self.menuMusicPath = musicPath
+    if musicPath and musicPath ~= "" then
+        self.menuMusic = love.audio.newSource(musicPath, "stream")
+        self.menuMusic:setLooping(true)
+        self.menuMusic:play()
+    end
+end
+
+function LevelSelectorState:exit()
+    if self.menuMusic then
+        self.menuMusic:stop()
+        self.menuMusic = nil
+    end
+    self.menuMusicPath = nil
 end
 
 function LevelSelectorState:layout()
@@ -124,7 +154,7 @@ function LevelSelectorState:layout()
     self.playButton.x = self.screenArea.x
         + (self.screenArea.width - PLAY_BUTTON_WIDTH) / 2
     self.playButton.y = self.screenArea.y + self.screenArea.height
-        - PLAY_BUTTON_HEIGHT - 76
+        - self.playButton.height - 76
 
     self.leftButton.x = self.screenArea.x + 6
     self.rightButton.x = self.screenArea.x + self.screenArea.width
@@ -277,6 +307,7 @@ function LevelSelectorState:moveSelection(direction)
         self.previousChapterIndex = previousChapterIndex
         self.previousChapterImage = self.chapterImages[previousChapterIndex]
         self.chapterFadeElapsed = 0
+        self:updateChapterMusic()
     end
 
     self:updateLevelButton()
