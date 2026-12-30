@@ -41,6 +41,7 @@ function LevelSelectorState:enter()
     end
 
     local leftQuads = GetHUDQuads("move-left")
+    self.leftButtonQuads = leftQuads
     local _, _, leftWidth, leftHeight = leftQuads.default:getViewport()
     self.leftButton = Button({
         x = 0,
@@ -56,6 +57,7 @@ function LevelSelectorState:enter()
     })
 
     local rightQuads = GetHUDQuads("move-right")
+    self.rightButtonQuads = rightQuads
     local _, _, rightWidth, rightHeight = rightQuads.default:getViewport()
     self.rightButton = Button({
         x = 0,
@@ -259,8 +261,16 @@ function LevelSelectorState:updateNavigationButtons()
     local canNavigate = self.levelTransition == nil
         and self.chapterFadeElapsed == nil
         and self.transitionSquares == nil
-    self.leftButton.enabled = canNavigate and self:canMove(-1)
-    self.rightButton.enabled = canNavigate and self:canMove(1)
+    local canMoveLeft = self:canMove(-1)
+    local canMoveRight = self:canMove(1)
+    self.leftButton.enabled = canNavigate and canMoveLeft
+    self.rightButton.enabled = canNavigate and canMoveRight
+    self.leftButton.quad = canMoveLeft
+        and self.leftButtonQuads.default
+        or self.leftButtonQuads.pressed
+    self.rightButton.quad = canMoveRight
+        and self.rightButtonQuads.default
+        or self.rightButtonQuads.pressed
     self.playButton.enabled = canNavigate and CHAPTERS[self.chapterIndex].available
 end
 
